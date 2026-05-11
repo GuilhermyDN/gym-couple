@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>⚡ LevelFit — Admin Dashboard</title>
+<style>
+  :root {
+    --bg: #07070f;
+    --bg2: #0d0d1a;
+    --bg3: #12122a;
+    --border: rgba(124,58,237,0.18);
+    --purple: #7c3aed;
+    --blue: #3b82f6;
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --orange: #f97316;
+    --text: #e2e8f0;
+    --muted: #6b7280;
+    --glow: 0 0 20px rgba(124,58,237,0.35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  /* TOP BAR */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(7,7,15,0.95); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 24px;
+  }
+  .topbar-logo { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.05em;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .topbar-sub { font-size: 0.7rem; color: var(--muted); }
+  .topbar-right { display: flex; gap: 10px; align-items: center; }
+  .refresh-btn {
+    background: rgba(124,58,237,0.15); border: 1px solid var(--border);
+    color: #a78bfa; padding: 6px 14px; border-radius: 8px; cursor: pointer;
+    font-size: 0.8rem; transition: all 0.2s;
+  }
+  .refresh-btn:hover { background: rgba(124,58,237,0.3); }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+    animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* LAYOUT */
+  .main { max-width: 1400px; margin: 0 auto; padding: 20px 16px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; margin-bottom: 24px; background: var(--bg2);
+    border: 1px solid var(--border); border-radius: 12px; padding: 4px; }
+  .tab { flex: 1; padding: 9px 4px; text-align: center; border-radius: 8px; cursor: pointer;
+    font-size: 0.82rem; font-weight: 600; color: var(--muted); transition: all 0.2s; border: none; background: transparent; }
+  .tab.active { background: linear-gradient(135deg, #7c3aed, #3b82f6); color: #fff; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* STAT CARDS */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px; position: relative; overflow: hidden;
+  }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--purple), var(--blue)); }
+  .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .stat-value { font-size: 1.8rem; font-weight: 700; background: linear-gradient(135deg, #a78bfa, #60a5fa);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-family: 'Courier New', monospace; }
+  .stat-sub { font-size: 0.7rem; color: var(--muted); margin-top: 4px; }
+
+  /* ACTIVITY BAR CHART */
+  .chart-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 24px; }
+  .chart-title { font-size: 0.85rem; font-weight: 600; color: #a78bfa; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 80px; }
+  .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
+  .bar { width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #7c3aed, #3b82f6);
+    transition: height 0.5s ease; min-height: 2px; }
+  .bar-label { font-size: 0.6rem; color: var(--muted); }
+
+  /* USER TABLE */
+  .table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; background: var(--bg2); }
+  thead th { background: var(--bg3); padding: 10px 14px; text-align: left; font-size: 0.72rem;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;
+    border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid rgba(124,58,237,0.06); transition: background 0.15s; cursor: pointer; }
+  tbody tr:hover { background: rgba(124,58,237,0.06); }
+  tbody td { padding: 10px 14px; font-size: 0.82rem; white-space: nowrap; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 20px; font-size: 0.68rem; font-weight: 600;
+  }
+  .badge-green { background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid rgba(16,185,129,0.25); }
+  .badge-yellow { background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.25); }
+  .badge-red { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.25); }
+  .badge-purple { background: rgba(124,58,237,0.15); color: #a78bfa; border: 1px solid rgba(124,58,237,0.25); }
+  .badge-blue { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.25); }
+  .badge-gray { background: rgba(107,114,128,0.15); color: #9ca3af; border: 1px solid rgba(107,114,128,0.25); }
+
+  /* DETAIL MODAL */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    z-index: 200; display: none; align-items: flex-start; justify-content: center; padding: 16px; overflow-y: auto; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--bg2); border: 1px solid var(--border); border-radius: 18px;
+    width: 100%; max-width: 820px; max-height: 90vh; overflow-y: auto; padding: 24px; position: relative;
+    margin: auto; }
+  .modal-close { position: absolute; top: 16px; right: 16px; background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border); border-radius: 8px; color: var(--muted); padding: 4px 10px;
+    cursor: pointer; font-size: 1.2rem; transition: all 0.2s; }
+  .modal-close:hover { background: rgba(239,68,68,0.2); color: #ef4444; }
+  .modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+  .modal-sub { font-size: 0.78rem; color: var(--muted); margin-bottom: 20px; }
+
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .detail-section { background: var(--bg3); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .detail-section h3 { font-size: 0.75rem; color: #a78bfa; text-transform: uppercase; letter-spacing: 0.05em;
+    margin-bottom: 10px; font-weight: 700; }
+  .detail-row { display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 0; font-size: 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-row span:first-child { color: var(--muted); }
+  .detail-row span:last-child { font-weight: 600; color: var(--text); }
+
+  /* MINI LIST */
+  .mini-list { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+  .mini-item { display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 10px; background: rgba(255,255,255,0.02); border-radius: 8px; font-size: 0.76rem; }
+  .mini-item-label { color: var(--muted); }
+
+  /* FEED */
+  .feed-list { display: flex; flex-direction: column; gap: 8px; }
+  .feed-item { display: flex; gap: 12px; align-items: flex-start;
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+  .feed-icon { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+  .feed-icon.workout { background: rgba(124,58,237,0.15); }
+  .feed-icon.meal { background: rgba(16,185,129,0.15); }
+  .feed-icon.cardio { background: rgba(249,115,22,0.15); }
+  .feed-icon.progress { background: rgba(245,158,11,0.15); }
+  .feed-content { flex: 1; }
+  .feed-user { font-size: 0.85rem; font-weight: 600; color: #a78bfa; }
+  .feed-desc { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .feed-time { font-size: 0.7rem; color: var(--muted); }
+
+  /* WATER BAR */
+  .water-bar-bg { height: 6px; background: rgba(59,130,246,0.1); border-radius: 99px; overflow: hidden; width: 80px; display: inline-block; vertical-align: middle; }
+  .water-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #3b82f6, #60a5fa); transition: width 0.4s; }
+
+  /* SEARCH */
+  .search-wrap { margin-bottom: 14px; }
+  .search-input { width: 100%; padding: 9px 14px; background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text); font-size: 0.85rem; outline: none; }
+  .search-input:focus { border-color: var(--purple); }
+  .search-input::placeholder { color: var(--muted); }
+
+  /* LOADING */
+  .loading { text-align: center; padding: 60px; color: var(--muted); font-size: 0.9rem; }
+  .spinner { display: inline-block; width: 24px; height: 24px; border: 2px solid var(--border);
+    border-top-color: var(--purple); border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 8px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* PHOTOS */
+  .photos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .photo-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; cursor: pointer; transition: transform 0.2s, border-color 0.2s; }
+  .photo-card:hover { transform: translateY(-2px); border-color: var(--purple); }
+  .photo-card img { width: 100%; aspect-ratio: 3/4; object-fit: cover; display: block; }
+  .photo-card-info { padding: 8px 12px; }
+  .photo-card-user { font-size: 0.78rem; font-weight: 600; color: #a78bfa; }
+  .photo-card-meta { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+
+  /* COMPARATOR */
+  .compare-wrap { position: relative; overflow: hidden; border-radius: 12px; user-select: none; touch-action: none; }
+  .compare-img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+  .compare-img.after { clip-path: inset(0 50% 0 0); }
+  .compare-divider { position: absolute; top: 0; bottom: 0; width: 3px; background: #fff; left: 50%; transform: translateX(-50%); pointer-events: none; z-index: 10; }
+  .compare-handle { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 36px; height: 36px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.4); cursor: ew-resize; z-index: 11; }
+  .compare-label { position: absolute; bottom: 8px; padding: 3px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; background: rgba(0,0,0,0.6); color: #fff; z-index: 10; }
+  .compare-label.left { left: 8px; }
+  .compare-label.right { right: 8px; }
+
+  .type-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .type-btn { padding: 5px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--bg2); color: var(--muted); font-size: 0.78rem; cursor: pointer; transition: all 0.2s; }
+  .type-btn.active { background: linear-gradient(135deg, #7c3aed, #3b82f6); color: #fff; border-color: transparent; }
+
+  .user-group { margin-bottom: 28px; }
+  .user-group-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .user-group-name { font-size: 0.9rem; font-weight: 700; color: #a78bfa; }
+  .user-group-count { font-size: 0.72rem; color: var(--muted); background: rgba(124,58,237,0.1); padding: 2px 8px; border-radius: 20px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .detail-grid { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-logo">⚡ LEVELFIT ADMIN</div>
+    <div class="topbar-sub">Dashboard de monitoramento — localhost only</div>
+  </div>
+  <div class="topbar-right">
+    <div class="live-dot" title="Conectado"></div>
+    <span style="font-size:0.72rem;color:var(--muted)" id="lastUpdated"></span>
+    <button class="refresh-btn" onclick="loadAll()">↺ Atualizar</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('overview')">📊 Overview</button>
+    <button class="tab" onclick="switchTab('users')">👥 Usuários</button>
+    <button class="tab" onclick="switchTab('anamnese')">🧬 Anamnese</button>
+    <button class="tab" onclick="switchTab('photos')">📸 Fotos</button>
+    <button class="tab" onclick="switchTab('feed')">📡 Feed</button>
+    <button class="tab" onclick="switchTab('passwords')">🔐 Senhas</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="tab-panel active" id="tab-overview">
+    <div class="stats-grid" id="statsGrid">
+      <div class="loading"><span class="spinner"></span>Carregando...</div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">📈 Usuários Ativos por Dia (última semana)</div>
+      <div class="bar-chart" id="barChart">
+        <div style="color:var(--muted);font-size:0.8rem">Carregando gráfico...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- USERS -->
+  <div class="tab-panel" id="tab-users">
+    <div class="search-wrap">
+      <input class="search-input" type="text" placeholder="🔍 Buscar usuário por nome ou email..." id="searchInput" oninput="filterUsers()" />
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Usuário</th>
+            <th>Situação</th>
+            <th>Anamnese</th>
+            <th>Treinos/sem</th>
+            <th>Refeições hoje</th>
+            <th>Água hoje</th>
+            <th>Cardio/sem</th>
+            <th>Último acesso</th>
+            <th>Parceiro</th>
+            <th>Cadastro</th>
+          </tr>
+        </thead>
+        <tbody id="userTable">
+          <tr><td colspan="11" class="loading"><span class="spinner"></span>Carregando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ANAMNESE -->
+  <div class="tab-panel" id="tab-anamnese">
+    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+      <div class="stat-card" style="flex:1;min-width:140px">
+        <div class="stat-label">Total cadastradas</div>
+        <div class="stat-value" id="ana-total">—</div>
+      </div>
+      <div class="stat-card" style="flex:1;min-width:140px">
+        <div class="stat-label">Completas (IA gerada)</div>
+        <div class="stat-value" style="background:linear-gradient(135deg,#10b981,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent" id="ana-complete">—</div>
+      </div>
+      <div class="stat-card" style="flex:1;min-width:140px">
+        <div class="stat-label">Sem anamnese</div>
+        <div class="stat-value" style="background:linear-gradient(135deg,#ef4444,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent" id="ana-none">—</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Usuário</th>
+            <th>Status</th>
+            <th>Objetivo</th>
+            <th>Experiência</th>
+            <th>Dias/sem</th>
+            <th>Equipamento</th>
+            <th>Sono</th>
+            <th>Estresse</th>
+            <th>Lesões</th>
+            <th>Protocolo IA</th>
+            <th>Criada em</th>
+            <th>Detalhes</th>
+          </tr>
+        </thead>
+        <tbody id="anamneseTable">
+          <tr><td colspan="12" class="loading"><span class="spinner"></span>Carregando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- FOTOS -->
+  <div class="tab-panel" id="tab-photos">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+      <div class="type-filter" id="photoTypeFilter">
+        <button class="type-btn active" onclick="filterPhotos('all')">Todos</button>
+        <button class="type-btn" onclick="filterPhotos('front')">🧍 Frente</button>
+        <button class="type-btn" onclick="filterPhotos('side')">🧍 Lateral</button>
+        <button class="type-btn" onclick="filterPhotos('back')">🧍 Costas</button>
+        <button class="type-btn" onclick="filterPhotos('progress')">📈 Progresso</button>
+      </div>
+      <button onclick="openCompareSelector()" style="background:linear-gradient(135deg,#7c3aed,#3b82f6);border:none;color:#fff;padding:7px 16px;border-radius:10px;cursor:pointer;font-size:0.82rem;font-weight:600">
+        ⚖️ Comparar fotos
+      </button>
+    </div>
+    <div id="photosContainer"><div class="loading"><span class="spinner"></span>Carregando fotos...</div></div>
+  </div>
+
+  <!-- FEED -->
+  <div class="tab-panel" id="tab-feed">
+    <div class="feed-list" id="feedList">
+      <div class="loading"><span class="spinner"></span>Carregando feed...</div>
+    </div>
+  </div>
+
+  <!-- SENHAS -->
+  <div class="tab-panel" id="tab-passwords">
+    <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+      <div class="stat-card" style="flex:1;min-width:140px">
+        <div class="stat-label">Solicitações pendentes</div>
+        <div class="stat-value" style="background:linear-gradient(135deg,#f59e0b,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent" id="pwd-pending">—</div>
+      </div>
+      <div class="stat-card" style="flex:1;min-width:140px">
+        <div class="stat-label">Utilizados</div>
+        <div class="stat-value" style="background:linear-gradient(135deg,#10b981,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent" id="pwd-used">—</div>
+      </div>
+      <div class="stat-card" style="flex:1;min-width:140px">
+        <div class="stat-label">Expirados</div>
+        <div class="stat-value" style="background:linear-gradient(135deg,#ef4444,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent" id="pwd-expired">—</div>
+      </div>
+    </div>
+    <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:0.8rem;color:#f59e0b">
+      💡 <strong>Como usar:</strong> Clique em <strong>Gerar link</strong> para criar um token de 24h. Copie e envie pelo WhatsApp. O usuário abre o link e define a nova senha — já entra logado automaticamente.
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Usuário</th>
+            <th>Status</th>
+            <th>Solicitado em</th>
+            <th>Expira em</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody id="pwdTable">
+          <tr><td colspan="5" class="loading"><span class="spinner"></span>Carregando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LINK DE RESET -->
+<div class="modal-bg" id="resetLinkModalBg" onclick="if(event.target===this)this.classList.remove('open')" style="z-index:500">
+  <div class="modal" style="max-width:480px" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="document.getElementById('resetLinkModalBg').classList.remove('open')">✕</button>
+    <div id="resetLinkBody"></div>
+  </div>
+</div>
+
+<!-- MODAL FOTO AMPLIADA -->
+<div class="modal-bg" id="photoViewBg" onclick="this.classList.remove('open')">
+  <div style="max-width:500px;width:100%;margin:auto;position:relative" onclick="event.stopPropagation()">
+    <button onclick="document.getElementById('photoViewBg').classList.remove('open')" class="modal-close" style="position:absolute;top:-14px;right:0;z-index:10">✕</button>
+    <img id="photoViewImg" src="" style="width:100%;border-radius:16px;display:block" />
+    <div id="photoViewMeta" style="text-align:center;margin-top:10px;font-size:0.78rem;color:var(--muted)"></div>
+  </div>
+</div>
+
+<!-- MODAL COMPARATIVO -->
+<div class="modal-bg" id="compareModalBg" onclick="closeCompareModal(event)">
+  <div class="modal" style="max-width:700px" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="document.getElementById('compareModalBg').classList.remove('open')">✕</button>
+    <div id="compareModalBody">
+      <div class="modal-title">⚖️ Comparar Fotos</div>
+      <div class="modal-sub">Selecione duas fotos para comparar lado a lado</div>
+      <div id="compareSelectors" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0">
+        <div>
+          <div style="font-size:0.75rem;color:#a78bfa;font-weight:700;margin-bottom:8px">ANTES / FOTO 1</div>
+          <div id="selectLeft" style="min-height:200px;background:var(--bg3);border:2px dashed var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-size:0.8rem" onclick="pickPhoto('left')">Clique para selecionar</div>
+        </div>
+        <div>
+          <div style="font-size:0.75rem;color:#3b82f6;font-weight:700;margin-bottom:8px">DEPOIS / FOTO 2</div>
+          <div id="selectRight" style="min-height:200px;background:var(--bg3);border:2px dashed var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-size:0.8rem" onclick="pickPhoto('right')">Clique para selecionar</div>
+        </div>
+      </div>
+      <div id="compareResult" style="display:none">
+        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;text-align:center">Arraste o divisor para comparar</div>
+        <div class="compare-wrap" id="compareWrap" style="height:420px">
+          <img class="compare-img" id="cmpBefore" src="" style="position:absolute;width:100%;height:100%;object-fit:cover" />
+          <img class="compare-img after" id="cmpAfter" src="" style="position:absolute;width:100%;height:100%;object-fit:cover" />
+          <div class="compare-divider" id="cmpDivider"></div>
+          <div class="compare-handle" id="cmpHandle">↔</div>
+          <span class="compare-label left" id="cmpLabelL">Antes</span>
+          <span class="compare-label right" id="cmpLabelR">Depois</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SELETOR DE FOTO (para o comparativo) -->
+<div class="modal-bg" id="pickPhotoModalBg" onclick="this.classList.remove('open')" style="z-index:400">
+  <div class="modal" style="max-width:600px" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="document.getElementById('pickPhotoModalBg').classList.remove('open')">✕</button>
+    <div class="modal-title">Selecionar foto</div>
+    <div class="modal-sub" id="pickPhotoSide"></div>
+    <div class="photos-grid" id="pickPhotoGrid" style="margin-top:16px;max-height:400px;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- MODAL ANAMNESE DETALHADA -->
+<div class="modal-bg" id="anaModalBg" onclick="closeAnaModal(event)">
+  <div class="modal" id="anaModalContent">
+    <button class="modal-close" onclick="closeAnaModalDirect()">✕</button>
+    <div id="anaModalBody"><div class="loading"><span class="spinner"></span>Carregando...</div></div>
+  </div>
+</div>
+
+<!-- MODAL DE DETALHES DO USUÁRIO -->
+<div class="modal-bg" id="modalBg" onclick="closeModal(event)">
+  <div class="modal" id="modalContent">
+    <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    <div id="modalBody"><div class="loading"><span class="spinner"></span>Carregando...</div></div>
+  </div>
+</div>
+
+<script>
+const API = '/admin'
+const ADMIN_KEY = new URLSearchParams(location.search).get('key') || ''
+const KEY_QS = ADMIN_KEY ? ('?key=' + encodeURIComponent(ADMIN_KEY)) : ''
+const KEY_HEADERS = ADMIN_KEY ? { 'X-Admin-Key': ADMIN_KEY } : {}
+let allUsers = []
+
+async function api(path) {
+  const sep = path.includes('?') ? '&' : '?'
+  const url = API + path + (ADMIN_KEY ? `${sep}key=${encodeURIComponent(ADMIN_KEY)}` : '')
+  const r = await fetch(url, { headers: KEY_HEADERS })
+  if (!r.ok) throw new Error(await r.text())
+  return r.json()
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', ['overview','users','anamnese','photos','feed','passwords'][i] === tab))
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'))
+  document.getElementById('tab-' + tab).classList.add('active')
+}
+
+function timeAgo(str) {
+  if (!str) return '—'
+  const diff = Date.now() - new Date(str).getTime()
+  const min = Math.floor(diff / 60000)
+  if (min < 1) return 'agora'
+  if (min < 60) return `${min}min atrás`
+  const h = Math.floor(min / 60)
+  if (h < 24) return `${h}h atrás`
+  const d = Math.floor(h / 24)
+  if (d < 30) return `${d}d atrás`
+  return new Date(str).toLocaleDateString('pt-BR')
+}
+
+function fmtDate(str) {
+  if (!str) return '—'
+  return new Date(str).toLocaleDateString('pt-BR')
+}
+
+function activityBadge(user) {
+  if (!user.lastActivity) return `<span class="badge badge-gray">Inativo</span>`
+  const diff = Date.now() - new Date(user.lastActivity).getTime()
+  const hours = diff / 3600000
+  if (hours < 24) return `<span class="badge badge-green">🟢 Ativo hoje</span>`
+  if (hours < 72) return `<span class="badge badge-yellow">🟡 ${Math.floor(hours/24)}d atrás</span>`
+  if (hours < 168) return `<span class="badge badge-yellow">🟠 ${Math.floor(hours/24)}d atrás</span>`
+  return `<span class="badge badge-red">🔴 ${Math.floor(hours/24)}d sem atividade</span>`
+}
+
+async function loadStats() {
+  const { stats, activityByDay } = await api('/stats')
+  const g = document.getElementById('statsGrid')
+  g.innerHTML = [
+    { label: 'Total usuários', val: stats.totalUsers, sub: `${stats.newUsersThisMonth} este mês` },
+    { label: 'Ativos hoje', val: stats.activeToday, sub: `${stats.activeThisWeek} esta semana` },
+    { label: 'Pareados', val: stats.linkedPartners, sub: `${Math.round(stats.linkedPartners/2)} pares ativos` },
+    { label: 'Anamneses feitas', val: stats.totalAnamneseCompleted, sub: 'protocolos IA gerados' },
+    { label: 'Treinos (semana)', val: stats.workoutsThisWeek, sub: `${stats.totalWorkouts} total` },
+    { label: 'Refeições hoje', val: stats.mealsToday, sub: `${stats.totalMeals} total registradas` },
+    { label: 'Cardio (semana)', val: stats.cardioThisWeek, sub: `${stats.totalCardio} total` },
+  ].map(s => `
+    <div class="stat-card">
+      <div class="stat-label">${s.label}</div>
+      <div class="stat-value">${s.val}</div>
+      <div class="stat-sub">${s.sub}</div>
+    </div>
+  `).join('')
+
+  // Bar chart
+  const maxUsers = Math.max(...activityByDay.map(d => d.users), 1)
+  const chart = document.getElementById('barChart')
+  if (activityByDay.length === 0) {
+    chart.innerHTML = '<span style="color:var(--muted);font-size:0.8rem">Sem dados ainda</span>'
+    return
+  }
+  chart.innerHTML = activityByDay.map(d => {
+    const pct = (d.users / maxUsers) * 100
+    const dayLabel = new Date(d.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit' })
+    return `
+      <div class="bar-wrap">
+        <div style="flex:1;display:flex;align-items:flex-end;width:100%">
+          <div class="bar" style="height:${pct}%" title="${d.users} usuários em ${d.date}"></div>
+        </div>
+        <div class="bar-label">${dayLabel}</div>
+        <div class="bar-label" style="color:#a78bfa">${d.users}</div>
+      </div>
+    `
+  }).join('')
+}
+
+async function loadUsers() {
+  const users = await api('/users')
+  allUsers = users
+  renderUsers(users)
+}
+
+function renderUsers(users) {
+  const tbody = document.getElementById('userTable')
+  if (!users.length) { tbody.innerHTML = '<tr><td colspan="11" class="loading">Nenhum usuário encontrado</td></tr>'; return }
+  tbody.innerHTML = users.map((u, i) => {
+    const waterPct = Math.min((u.waterToday / u.waterGoal) * 100, 100)
+    return `
+    <tr onclick="openUser(${u.id})">
+      <td style="color:var(--muted)">${u.id}</td>
+      <td>
+        <div style="font-weight:600;color:var(--text)">${u.name || '—'}</div>
+        <div style="font-size:0.7rem;color:var(--muted)">${u.email}</div>
+      </td>
+      <td>${activityBadge(u)}</td>
+      <td>${u.has_anamnese
+        ? `<span class="badge badge-purple">✅ Pronto</span>`
+        : `<span class="badge badge-gray">Pendente</span>`}</td>
+      <td>
+        <span style="font-weight:700;color:${u.workoutsThisWeek >= 3 ? '#10b981' : u.workoutsThisWeek >= 1 ? '#f59e0b' : '#ef4444'}">${u.workoutsThisWeek}</span>
+        <span style="color:var(--muted);font-size:0.7rem"> /7d (${u.workoutsTotal} total)</span>
+      </td>
+      <td>
+        <span style="font-weight:700;color:${u.mealsToday >= 2 ? '#10b981' : '#f59e0b'}">${u.mealsToday}</span>
+        <span style="color:var(--muted);font-size:0.7rem"> refeições</span>
+      </td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span style="font-size:0.78rem;color:${waterPct >= 80 ? '#60a5fa' : waterPct >= 50 ? '#f59e0b' : '#ef4444'}">${u.waterToday}/${u.waterGoal}</span>
+          <div class="water-bar-bg"><div class="water-bar-fill" style="width:${waterPct}%"></div></div>
+        </div>
+      </td>
+      <td>
+        ${u.cardioThisWeek > 0
+          ? `<span style="color:#f97316;font-weight:600">${u.cardioThisWeek}x</span> <span style="color:var(--muted);font-size:0.7rem">${u.cardioMinsThisWeek}min</span>`
+          : `<span style="color:var(--muted)">—</span>`}
+      </td>
+      <td style="color:var(--muted);font-size:0.76rem">${timeAgo(u.lastActivity)}</td>
+      <td>${u.partner_name
+        ? `<span class="badge badge-blue">💙 ${u.partner_name}</span>`
+        : `<span class="badge badge-gray">Solo</span>`}</td>
+      <td style="color:var(--muted);font-size:0.72rem">${fmtDate(u.created_at)}</td>
+    </tr>
+  `}).join('')
+}
+
+function filterUsers() {
+  const q = document.getElementById('searchInput').value.toLowerCase()
+  const filtered = allUsers.filter(u =>
+    (u.name || '').toLowerCase().includes(q) ||
+    (u.email || '').toLowerCase().includes(q)
+  )
+  renderUsers(filtered)
+}
+
+async function loadAnamneses() {
+  try {
+    const rows = await api('/anamneses')
+
+    const total = rows.filter(r => r.anamnese_id).length
+    const complete = rows.filter(r => r.has_program).length
+    const none = rows.filter(r => !r.anamnese_id).length
+    document.getElementById('ana-total').textContent = total
+    document.getElementById('ana-complete').textContent = complete
+    document.getElementById('ana-none').textContent = none
+
+    const goalMap = {
+      hypertrophy: '💪 Hipertrofia', weight_loss: '🔥 Emagrecimento', strength: '🏋️ Força',
+      endurance: '🏃 Resistência', recomposition: '⚡ Recomp.', maintenance: '🎯 Manutenção'
+    }
+    const expMap = { beginner: '🟢 Iniciante', intermediate: '🟡 Intermediário', advanced: '🔴 Avançado' }
+    const equipMap = { full_gym: '🏟️ Academia', home_gym: '🏠 Home gym', minimal: '🎽 Mínimo', bodyweight: '🤸 Corpo' }
+
+    const tbody = document.getElementById('anamneseTable')
+    tbody.innerHTML = rows.map(r => {
+      if (!r.anamnese_id) {
+        return `<tr>
+          <td>
+            <div style="font-weight:600">${r.name || '—'}</div>
+            <div style="font-size:0.7rem;color:var(--muted)">${r.email}</div>
+          </td>
+          <td><span class="badge badge-gray">❌ Não fez</span></td>
+          <td colspan="9" style="color:var(--muted);font-size:0.75rem">Usuário ainda não realizou a avaliação</td>
+          <td></td>
+        </tr>`
+      }
+
+      const iaBlocks = [
+        r.has_program ? '🏋️ Treino' : null,
+        r.has_diet ? '🍗 Dieta' : null,
+        r.has_supplements ? '💊 Suplem.' : null,
+        r.has_cardio ? '🏃 Cardio' : null,
+      ].filter(Boolean)
+
+      const statusBadge = r.has_program
+        ? `<span class="badge badge-green">✅ Completa</span>`
+        : `<span class="badge badge-yellow">⏳ Parcial</span>`
+
+      return `<tr>
+        <td>
+          <div style="font-weight:600">${r.name || '—'}</div>
+          <div style="font-size:0.7rem;color:var(--muted)">${r.email}</div>
+        </td>
+        <td>${statusBadge}</td>
+        <td><span style="font-size:0.78rem">${goalMap[r.primary_goal] || r.primary_goal || '—'}</span></td>
+        <td><span style="font-size:0.78rem">${expMap[r.experience_level] || r.experience_level || '—'}</span></td>
+        <td style="text-align:center;font-weight:700;color:#a78bfa">${r.days_per_week || '—'}</td>
+        <td><span style="font-size:0.75rem">${equipMap[r.equipment] || r.equipment || '—'}</span></td>
+        <td style="text-align:center">
+          <span style="color:${r.sleep_hours >= 7 ? '#10b981' : r.sleep_hours >= 6 ? '#f59e0b' : '#ef4444'};font-weight:600">${r.sleep_hours || '—'}h</span>
+        </td>
+        <td style="text-align:center">
+          ${'⬛'.repeat(Math.min(r.stress_level||0,5)).replace(/⬛/g, (_, i) => `<span style="color:${i<2?'#10b981':i<4?'#f59e0b':'#ef4444'}">■</span>`)}
+          <span style="font-size:0.7rem;color:var(--muted)"> ${r.stress_level}/5</span>
+        </td>
+        <td style="font-size:0.72rem;max-width:120px;overflow:hidden;text-overflow:ellipsis">${r.injuries || '<span style="color:var(--muted)">Nenhuma</span>'}</td>
+        <td>
+          <div style="display:flex;flex-wrap:wrap;gap:3px">
+            ${iaBlocks.map(b => `<span class="badge badge-purple" style="font-size:0.62rem">${b}</span>`).join('')}
+            ${iaBlocks.length === 0 ? '<span class="badge badge-red" style="font-size:0.62rem">Nenhum</span>' : ''}
+          </div>
+        </td>
+        <td style="font-size:0.72rem;color:var(--muted)">${fmtDate(r.anamnese_created)}</td>
+        <td>
+          <button onclick="openAnamnese(${r.user_id})" style="background:rgba(124,58,237,0.2);border:1px solid rgba(124,58,237,0.4);color:#a78bfa;padding:4px 10px;border-radius:7px;cursor:pointer;font-size:0.72rem">
+            Ver protocolo
+          </button>
+        </td>
+      </tr>`
+    }).join('')
+  } catch(e) {
+    document.getElementById('anamneseTable').innerHTML = `<tr><td colspan="12" style="color:#ef4444;padding:16px">Erro: ${e.message}</td></tr>`
+  }
+}
+
+async function openAnamnese(userId) {
+  document.getElementById('anaModalBg').classList.add('open')
+  document.getElementById('anaModalBody').innerHTML = '<div class="loading"><span class="spinner"></span>Carregando protocolo...</div>'
+  try {
+    const { user, anamnese } = await api('/anamnese/' + userId)
+
+    if (!anamnese) {
+      document.getElementById('anaModalBody').innerHTML = `
+        <div class="modal-title">${user.name}</div>
+        <div style="color:var(--muted);padding:20px 0">Este usuário ainda não realizou a avaliação.</div>
+      `
+      return
+    }
+
+    const goalMap = { hypertrophy:'Hipertrofia', weight_loss:'Emagrecimento', strength:'Força', endurance:'Resistência', recomposition:'Recomposição', maintenance:'Manutenção' }
+    const expMap = { beginner:'Iniciante', intermediate:'Intermediário', advanced:'Avançado' }
+
+    // Renderiza programa de treino
+    function renderProgram(prog) {
+      if (!prog) return '<span style="color:var(--muted)">Não gerado</span>'
+      if (typeof prog === 'string') return `<pre style="font-size:0.72rem;color:#a78bfa;white-space:pre-wrap;word-break:break-word">${prog}</pre>`
+      const days = prog.days || prog.semana || prog.schedule || prog.program || []
+      if (Array.isArray(days) && days.length) {
+        return days.map(day => `
+          <div style="margin-bottom:10px;background:rgba(124,58,237,0.07);border-radius:10px;padding:10px">
+            <div style="font-weight:700;color:#a78bfa;font-size:0.82rem;margin-bottom:6px">${day.day || day.dia || day.name || 'Dia'} ${day.label ? '— '+day.label : ''} ${day.muscle_group || day.grupo || ''}</div>
+            ${(day.exercises || day.exercicios || []).map(ex => `
+              <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:0.76rem">
+                <span style="color:var(--text)">${ex.name || ex.nome || ex}</span>
+                <span style="color:var(--muted)">${ex.sets||ex.series||''}x${ex.reps||ex.repeticoes||''} ${ex.rest ? '· '+ex.rest+'s' : ''}</span>
+              </div>
+            `).join('')}
+          </div>
+        `).join('')
+      }
+      return `<pre style="font-size:0.72rem;color:#a78bfa;white-space:pre-wrap;word-break:break-word;max-height:300px;overflow-y:auto">${JSON.stringify(prog, null, 2)}</pre>`
+    }
+
+    // Renderiza dieta
+    function renderDiet(diet) {
+      if (!diet) return '<span style="color:var(--muted)">Não gerada</span>'
+      if (typeof diet === 'string') return `<pre style="font-size:0.72rem;white-space:pre-wrap;word-break:break-word">${diet}</pre>`
+      const meals = diet.meals || diet.refeicoes || diet.plan || []
+      if (Array.isArray(meals) && meals.length) {
+        return meals.map(m => `
+          <div style="margin-bottom:8px;background:rgba(16,185,129,0.05);border-radius:10px;padding:10px">
+            <div style="font-weight:700;color:#10b981;font-size:0.8rem;margin-bottom:4px">${m.name||m.nome||m.meal||''} ${m.time||m.horario ? '· '+( m.time||m.horario) : ''}</div>
+            ${(m.foods||m.alimentos||m.items||[]).map(f => `
+              <div style="font-size:0.74rem;padding:2px 0;color:var(--text)">${typeof f==='string'?f:(f.name||f.nome||'')} ${f.amount||f.quantidade ? '— '+(f.amount||f.quantidade) : ''}</div>
+            `).join('')}
+            ${(m.calories||m.kcal) ? `<div style="font-size:0.7rem;color:var(--muted);margin-top:4px">~${m.calories||m.kcal} kcal · P:${m.protein||m.proteina||'?'}g C:${m.carbs||m.carboidrato||'?'}g G:${m.fat||m.gordura||'?'}g</div>` : ''}
+          </div>
+        `).join('')
+      }
+      return `<pre style="font-size:0.72rem;white-space:pre-wrap;word-break:break-word;max-height:200px;overflow-y:auto">${JSON.stringify(diet, null, 2)}</pre>`
+    }
+
+    // Renderiza suplementos
+    function renderSupplements(sups) {
+      if (!sups) return '<span style="color:var(--muted)">Não gerado</span>'
+      if (typeof sups === 'string') return `<pre style="font-size:0.72rem;white-space:pre-wrap">${sups}</pre>`
+      const list = sups.supplements || sups.suplementos || sups.list || sups
+      if (Array.isArray(list)) {
+        return list.map(s => `
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:0.76rem">
+            <div>
+              <span style="font-weight:600;color:#f59e0b">${s.name||s.nome||s}</span>
+              ${s.reason||s.motivo ? `<div style="font-size:0.68rem;color:var(--muted)">${s.reason||s.motivo}</div>` : ''}
+            </div>
+            <span style="color:var(--muted);font-size:0.7rem">${s.dose||s.dosage||''}</span>
+          </div>
+        `).join('')
+      }
+      return `<pre style="font-size:0.72rem;white-space:pre-wrap">${JSON.stringify(sups, null, 2)}</pre>`
+    }
+
+    // Renderiza cardio
+    function renderCardio(cardio) {
+      if (!cardio) return '<span style="color:var(--muted)">Não gerado</span>'
+      if (typeof cardio === 'string') return `<pre style="font-size:0.72rem;white-space:pre-wrap">${cardio}</pre>`
+      const rec = cardio.recommendation || cardio.recomendacao || cardio
+      const sessions = cardio.sessions || cardio.sessoes || []
+      return `
+        ${cardio.reason || cardio.motivo ? `<div style="font-size:0.78rem;color:#f97316;margin-bottom:8px">${cardio.reason||cardio.motivo}</div>` : ''}
+        ${Array.isArray(sessions) ? sessions.map(s => `
+          <div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:0.76rem">
+            <span style="color:#f97316;font-weight:600">${s.type||s.tipo||''}</span>
+            <span style="color:var(--muted)"> · ${s.duration||s.duracao||'?'}min · ${s.intensity||s.intensidade||''}</span>
+            ${s.frequency||s.frequencia ? `<div style="font-size:0.7rem;color:var(--muted)">${s.frequency||s.frequencia}x por semana</div>` : ''}
+          </div>
+        `).join('') : ''}
+        ${typeof rec === 'string' ? `<div style="font-size:0.76rem;color:var(--text);margin-top:6px">${rec}</div>` : ''}
+      `
+    }
+
+    // Tabs do protocolo
+    let activeAnaTab = 'treino'
+    const tabs = [
+      { key: 'treino', label: '🏋️ Treino', render: () => renderProgram(anamnese.ai_program) },
+      { key: 'dieta', label: '🍗 Dieta', render: () => renderDiet(anamnese.ai_diet) },
+      { key: 'suplements', label: '💊 Suplem.', render: () => renderSupplements(anamnese.ai_supplements) },
+      { key: 'cardio', label: '🏃 Cardio', render: () => renderCardio(anamnese.ai_cardio) },
+      { key: 'analise', label: '🧠 Análise', render: () => anamnese.ai_analysis
+        ? `<div style="font-size:0.78rem;color:var(--text);line-height:1.6;white-space:pre-wrap">${anamnese.ai_analysis}</div>`
+        : '<span style="color:var(--muted)">Sem análise</span>' },
+    ]
+
+    function renderAnaTabs(active) {
+      return `
+        <div style="display:flex;gap:4px;margin:16px 0 12px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:4px">
+          ${tabs.map(t => `
+            <button onclick="switchAnaTab('${t.key}')" id="anatab-${t.key}"
+              style="flex:1;padding:7px 4px;border-radius:7px;border:none;font-size:0.72rem;font-weight:600;cursor:pointer;transition:all 0.2s;
+              background:${active===t.key?'linear-gradient(135deg,#7c3aed,#3b82f6)':'transparent'};
+              color:${active===t.key?'#fff':'var(--muted)'}">${t.label}</button>
+          `).join('')}
+        </div>
+        <div id="anaTabContent">${tabs.find(t=>t.key===active)?.render() || ''}</div>
+      `
+    }
+
+    window.switchAnaTab = (key) => {
+      activeAnaTab = key
+      document.querySelector('#anaModalBody .ana-tabs-wrap').innerHTML = renderAnaTabs(key)
+    }
+
+    document.getElementById('anaModalBody').innerHTML = `
+      <div class="modal-title">🧬 ${user.name}</div>
+      <div class="modal-sub">${user.email} · Avaliação em ${fmtDate(anamnese.created_at)}</div>
+
+      <div class="detail-grid">
+        <div class="detail-section">
+          <h3>📋 Dados do Formulário</h3>
+          <div class="detail-row"><span>Objetivo</span><span>${goalMap[anamnese.primary_goal]||anamnese.primary_goal||'—'}</span></div>
+          <div class="detail-row"><span>Experiência</span><span>${expMap[anamnese.experience_level]||anamnese.experience_level||'—'} (${anamnese.experience_years||0} anos)</span></div>
+          <div class="detail-row"><span>Dias/semana</span><span style="color:#a78bfa;font-weight:700">${anamnese.days_per_week||'—'}</span></div>
+          <div class="detail-row"><span>Equipamento</span><span>${anamnese.equipment||'—'}</span></div>
+          <div class="detail-row"><span>Tipo de trabalho</span><span>${anamnese.work_type||'—'}</span></div>
+          <div class="detail-row"><span>Meta de peso</span><span>${anamnese.target_weight_kg ? anamnese.target_weight_kg+'kg' : '—'}</span></div>
+        </div>
+        <div class="detail-section">
+          <h3>🏥 Saúde & Estilo de Vida</h3>
+          <div class="detail-row"><span>Sono</span><span style="color:${anamnese.sleep_hours>=7?'#10b981':'#ef4444'}">${anamnese.sleep_hours||'—'}h/noite</span></div>
+          <div class="detail-row"><span>Estresse</span><span style="color:${anamnese.stress_level<=2?'#10b981':anamnese.stress_level<=3?'#f59e0b':'#ef4444'}">${anamnese.stress_level||'—'}/5</span></div>
+          <div class="detail-row"><span>Lesões/limitações</span><span style="font-size:0.72rem">${anamnese.injuries||'Nenhuma'}</span></div>
+          <div class="detail-row"><span>Protocolo gerado</span><span>${fmtDate(anamnese.created_at)}</span></div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">
+            ${anamnese.has_program ? '<span class="badge badge-green">🏋️ Treino</span>' : ''}
+            ${anamnese.has_diet ? '<span class="badge badge-green">🍗 Dieta</span>' : ''}
+            ${anamnese.ai_supplements ? '<span class="badge badge-green">💊 Suplem.</span>' : ''}
+            ${anamnese.ai_cardio ? '<span class="badge badge-green">🏃 Cardio</span>' : ''}
+          </div>
+        </div>
+      </div>
+
+      <div class="ana-tabs-wrap">${renderAnaTabs('treino')}</div>
+    `
+  } catch(e) {
+    document.getElementById('anaModalBody').innerHTML = `<div style="color:#ef4444;padding:20px">Erro: ${e.message}</div>`
+  }
+}
+
+function closeAnaModal(e) { if (e.target === document.getElementById('anaModalBg')) closeAnaModalDirect() }
+function closeAnaModalDirect() { document.getElementById('anaModalBg').classList.remove('open') }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAnaModalDirect(); closeModalDirect() } })
+
+async function loadFeed() {
+  const items = await api('/feed?limit=60')
+  const icons = { workout: '🏋️', meal: '🍽️', cardio: '🏃', progress: '📊' }
+  const labels = {
+    workout: (i) => `Treino completado${i.detail ? ` — ${i.detail}` : ''} ${i.sets ? `(${i.sets} séries)` : ''}`,
+    meal: (i) => {
+      const map = { breakfast: 'Café da manhã', lunch: 'Almoço', dinner: 'Jantar', snack: 'Lanche' }
+      return `${map[i.detail] || i.detail}${i.calories ? ` — ${Math.round(i.calories)} kcal` : ''}`
+    },
+    cardio: (i) => {
+      const types = { caminhada:'Caminhada', corrida:'Corrida', bike:'Bicicleta', eliptico:'Elíptico', esteira:'Esteira', natacao:'Natação', hiit:'HIIT', corda:'Pular corda', remo:'Remo', outro:'Cardio' }
+      return `${types[i.detail] || i.detail} — ${i.duration_minutes}min (${i.intensity})`
+    },
+    progress: (i) => `Progresso registrado${i.detail ? ` — ${i.detail}kg` : ''}`,
+  }
+  const feedEl = document.getElementById('feedList')
+  if (!items.length) { feedEl.innerHTML = '<div class="loading">Sem atividade recente</div>'; return }
+  feedEl.innerHTML = items.map(i => `
+    <div class="feed-item">
+      <div class="feed-icon ${i.type}">${icons[i.type] || '•'}</div>
+      <div class="feed-content">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <span class="feed-user">${i.user_name || 'Usuário'}</span>
+            <div class="feed-desc">${labels[i.type]?.(i) || i.type}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="feed-time">${timeAgo(i.created_at)}</div>
+            <div class="feed-time">${fmtDate(i.date)}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('')
+}
+
+async function openUser(id) {
+  document.getElementById('modalBg').classList.add('open')
+  document.getElementById('modalBody').innerHTML = '<div class="loading"><span class="spinner"></span>Carregando...</div>'
+  try {
+    const { user, workouts, meals, cardio, anamnese, weightHistory, waterHistory } = await api('/user/' + id)
+    const age = user.birth_date ? Math.floor((Date.now() - new Date(user.birth_date)) / 3.156e10) : null
+
+    document.getElementById('modalBody').innerHTML = `
+      <div class="modal-title">${user.name || 'Usuário #' + user.id}</div>
+      <div class="modal-sub">${user.email} · ID ${user.id} · Cadastrado em ${fmtDate(user.created_at)}</div>
+
+      <div class="detail-grid">
+        <div class="detail-section">
+          <h3>👤 Perfil</h3>
+          <div class="detail-row"><span>Nome</span><span>${user.name || '—'}</span></div>
+          <div class="detail-row"><span>Email</span><span style="font-size:0.72rem">${user.email}</span></div>
+          <div class="detail-row"><span>Idade</span><span>${age ? age + ' anos' : '—'}</span></div>
+          <div class="detail-row"><span>Sexo</span><span>${user.sex === 'male' ? '♂ Masculino' : user.sex === 'female' ? '♀ Feminino' : '—'}</span></div>
+          <div class="detail-row"><span>Peso</span><span>${user.weight_kg ? user.weight_kg + 'kg' : '—'}</span></div>
+          <div class="detail-row"><span>Altura</span><span>${user.height_cm ? user.height_cm + 'cm' : '—'}</span></div>
+          <div class="detail-row"><span>Meta</span><span>${user.goal === 'ganho' ? '💪 Ganho' : user.goal === 'perda' ? '🔥 Perda' : user.goal || '—'}</span></div>
+          <div class="detail-row"><span>Nível atividade</span><span>${user.activity_level || '—'}</span></div>
+        </div>
+
+        <div class="detail-section">
+          <h3>🧬 Anamnese IA</h3>
+          ${anamnese ? `
+          <div class="detail-row"><span>Objetivo</span><span>${anamnese.primary_goal || '—'}</span></div>
+          <div class="detail-row"><span>Experiência</span><span>${anamnese.experience_level || '—'}</span></div>
+          <div class="detail-row"><span>Dias/semana</span><span>${anamnese.days_per_week || '—'}</span></div>
+          <div class="detail-row"><span>Equipamento</span><span>${anamnese.equipment || '—'}</span></div>
+          <div class="detail-row"><span>Sono</span><span>${anamnese.sleep_hours || '—'}h/noite</span></div>
+          <div class="detail-row"><span>Estresse</span><span>${anamnese.stress_level}/5</span></div>
+          <div class="detail-row"><span>Lesões</span><span style="font-size:0.72rem">${anamnese.injuries || 'Nenhuma'}</span></div>
+          <div class="detail-row"><span>Programa gerado</span><span>${anamnese.has_program ? '✅' : '❌'}</span></div>
+          <div class="detail-row"><span>Dieta gerada</span><span>${anamnese.has_diet ? '✅' : '❌'}</span></div>
+          <div class="detail-row"><span>Suplementos</span><span>${anamnese.has_supplements ? '✅' : '❌'}</span></div>
+          <div class="detail-row"><span>Cardio</span><span>${anamnese.has_cardio ? '✅' : '❌'}</span></div>
+          ` : `<div style="color:var(--muted);font-size:0.8rem;padding:8px 0">Anamnese não realizada</div>`}
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-section">
+          <h3>🏋️ Últimos Treinos</h3>
+          <div class="mini-list">
+            ${workouts.slice(0,8).map(w => `
+              <div class="mini-item">
+                <span>${fmtDate(w.date)} ${w.day_label ? '· ' + w.day_label : ''}</span>
+                <span style="color:#a78bfa">${w.total_sets} séries</span>
+              </div>
+            `).join('') || '<div style="color:var(--muted);font-size:0.78rem">Nenhum treino registrado</div>'}
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h3>🍽️ Últimas Refeições</h3>
+          <div class="mini-list">
+            ${meals.slice(0,8).map(m => {
+              const types = { breakfast: '🌅 Café', lunch: '🍽️ Almoço', dinner: '🌙 Jantar', snack: '🍎 Lanche' }
+              return `
+              <div class="mini-item">
+                <span>${types[m.meal_type] || m.meal_type} · ${fmtDate(m.date)}</span>
+                <span style="color:#10b981">${Math.round(m.calories)} kcal</span>
+              </div>
+            `}).join('') || '<div style="color:var(--muted);font-size:0.78rem">Nenhuma refeição registrada</div>'}
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-section">
+          <h3>🏃 Cardio Recente</h3>
+          <div class="mini-list">
+            ${cardio.slice(0,6).map(c => `
+              <div class="mini-item">
+                <span>${fmtDate(c.date)} · ${c.type}</span>
+                <span style="color:#f97316">${c.duration_minutes}min</span>
+              </div>
+            `).join('') || '<div style="color:var(--muted);font-size:0.78rem">Nenhum cardio registrado</div>'}
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h3>💧 Água (últimos 7 dias)</h3>
+          <div class="mini-list">
+            ${waterHistory.slice(0,7).map(w => {
+              const pct = Math.min(Math.round((w.glasses / (w.goal_glasses || 8)) * 100), 100)
+              return `
+              <div class="mini-item">
+                <span>${fmtDate(w.date)}</span>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <span style="color:${pct>=100?'#10b981':pct>=50?'#60a5fa':'#ef4444'}">${w.glasses}/${w.goal_glasses}x</span>
+                  <div class="water-bar-bg"><div class="water-bar-fill" style="width:${pct}%"></div></div>
+                </div>
+              </div>
+            `}).join('') || '<div style="color:var(--muted);font-size:0.78rem">Sem dados de hidratação</div>'}
+          </div>
+        </div>
+      </div>
+
+      ${weightHistory.length > 1 ? `
+      <div class="detail-section" style="margin-top:0">
+        <h3>📊 Peso Corporal (${weightHistory.length} registros)</h3>
+        <div style="display:flex;align-items:flex-end;gap:4px;height:60px;margin-top:10px">
+          ${(() => {
+            const weights = weightHistory.map(w => w.weight_kg)
+            const min = Math.min(...weights); const max = Math.max(...weights)
+            const range = max - min || 1
+            return weightHistory.map(w => {
+              const pct = ((w.weight_kg - min) / range) * 80 + 20
+              return `<div title="${w.weight_kg}kg em ${fmtDate(w.date)}" style="flex:1;height:${pct}%;background:linear-gradient(180deg,#7c3aed,#3b82f6);border-radius:3px 3px 0 0;min-height:4px"></div>`
+            }).join('')
+          })()}
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:0.68rem;color:var(--muted)">
+          <span>${weightHistory[0]?.weight_kg}kg em ${fmtDate(weightHistory[0]?.date)}</span>
+          <span>${weightHistory[weightHistory.length-1]?.weight_kg}kg em ${fmtDate(weightHistory[weightHistory.length-1]?.date)}</span>
+        </div>
+      </div>` : ''}
+
+      <div style="margin-top:12px">
+        <div style="font-size:0.75rem;color:#a78bfa;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;margin-bottom:10px">📸 Fotos Corporais</div>
+        <div id="userPhotosGrid" style="color:var(--muted);font-size:0.8rem">Carregando...</div>
+      </div>
+    `
+
+    // Carrega fotos do usuário
+    api('/photos/' + id).then(photos => {
+      const grid = document.getElementById('userPhotosGrid')
+      if (!photos.length) { grid.textContent = 'Nenhuma foto cadastrada'; return }
+      grid.innerHTML = `<div class="photos-grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${
+        photos.map(p => `
+          <div class="photo-card" onclick="viewPhoto('${p.file_path}','Usuário','${typeLabel[p.type]||p.type}','${fmtDate(p.taken_at)}')">
+            <img src="${p.file_path}" loading="lazy" onerror="this.style.display='none'" style="aspect-ratio:3/4" />
+            <div class="photo-card-info">
+              <div class="photo-card-user">${typeLabel[p.type]||p.type}</div>
+              <div class="photo-card-meta">${fmtDate(p.taken_at)}</div>
+            </div>
+          </div>
+        `).join('')
+      }</div>`
+    }).catch(() => { const g = document.getElementById('userPhotosGrid'); if(g) g.textContent = 'Erro ao carregar fotos' })
+
+  } catch(e) {
+    document.getElementById('modalBody').innerHTML = `<div style="color:#ef4444;padding:20px">Erro: ${e.message}</div>`
+  }
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modalBg')) closeModalDirect()
+}
+function closeModalDirect() {
+  document.getElementById('modalBg').classList.remove('open')
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModalDirect() })
+
+// ─── FOTOS ───────────────────────────────────────────────────────────────────
+let allPhotos = []
+let currentPhotoType = 'all'
+let pickingSide = null
+let compareLeft = null, compareRight = null
+
+async function loadPhotos() {
+  try {
+    const photos = await api('/all-photos')
+    allPhotos = photos
+    renderPhotos()
+  } catch(e) {
+    document.getElementById('photosContainer').innerHTML = `<div style="color:#ef4444">Erro: ${e.message}</div>`
+  }
+}
+
+function filterPhotos(type) {
+  currentPhotoType = type
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase().includes(type) || (type==='all' && b.textContent==='Todos')))
+  renderPhotos()
+}
+
+const typeLabel = { front: '🧍 Frente', side: '🧍 Lateral', back: '🧍 Costas', progress: '📈 Progresso' }
+
+function renderPhotos() {
+  const filtered = currentPhotoType === 'all' ? allPhotos : allPhotos.filter(p => p.type === currentPhotoType)
+  if (!filtered.length) {
+    document.getElementById('photosContainer').innerHTML = '<div class="loading">Nenhuma foto encontrada</div>'
+    return
+  }
+
+  // Agrupa por usuário
+  const byUser = {}
+  for (const p of filtered) {
+    if (!byUser[p.user_id]) byUser[p.user_id] = { name: p.user_name, photos: [] }
+    byUser[p.user_id].photos.push(p)
+  }
+
+  document.getElementById('photosContainer').innerHTML = Object.entries(byUser).map(([uid, group]) => `
+    <div class="user-group">
+      <div class="user-group-header">
+        <span class="user-group-name">👤 ${group.name}</span>
+        <span class="user-group-count">${group.photos.length} foto${group.photos.length !== 1 ? 's' : ''}</span>
+      </div>
+      <div class="photos-grid">
+        ${group.photos.map(p => `
+          <div class="photo-card" onclick="viewPhoto('${p.file_path}','${group.name}','${typeLabel[p.type]||p.type}','${fmtDate(p.taken_at)}')">
+            <img src="${p.file_path}" loading="lazy" onerror="this.style.display='none'" />
+            <div class="photo-card-info">
+              <div class="photo-card-user">${typeLabel[p.type] || p.type}</div>
+              <div class="photo-card-meta">${fmtDate(p.taken_at)}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('')
+}
+
+function viewPhoto(path, user, type, date) {
+  document.getElementById('photoViewImg').src = path
+  document.getElementById('photoViewMeta').textContent = `${user} · ${type} · ${date}`
+  document.getElementById('photoViewBg').classList.add('open')
+}
+
+function openCompareSelector() {
+  compareLeft = null; compareRight = null
+  document.getElementById('selectLeft').innerHTML = 'Clique para selecionar'
+  document.getElementById('selectLeft').style.backgroundImage = ''
+  document.getElementById('selectRight').innerHTML = 'Clique para selecionar'
+  document.getElementById('selectRight').style.backgroundImage = ''
+  document.getElementById('compareResult').style.display = 'none'
+  document.getElementById('compareModalBg').classList.add('open')
+}
+
+function closeCompareModal(e) { if (e.target === document.getElementById('compareModalBg')) document.getElementById('compareModalBg').classList.remove('open') }
+
+function pickPhoto(side) {
+  pickingSide = side
+  document.getElementById('pickPhotoSide').textContent = side === 'left' ? 'Selecione a foto do ANTES / Foto 1' : 'Selecione a foto do DEPOIS / Foto 2'
+  const grid = document.getElementById('pickPhotoGrid')
+  grid.innerHTML = allPhotos.map(p => `
+    <div class="photo-card" onclick="selectPhotoForCompare('${p.file_path}','${p.user_name}','${typeLabel[p.type]||p.type}','${fmtDate(p.taken_at)}')">
+      <img src="${p.file_path}" loading="lazy" onerror="this.style.display='none'" />
+      <div class="photo-card-info">
+        <div class="photo-card-user">${p.user_name} · ${typeLabel[p.type]||p.type}</div>
+        <div class="photo-card-meta">${fmtDate(p.taken_at)}</div>
+      </div>
+    </div>
+  `).join('')
+  document.getElementById('pickPhotoModalBg').classList.add('open')
+}
+
+function selectPhotoForCompare(path, user, type, date) {
+  document.getElementById('pickPhotoModalBg').classList.remove('open')
+  const label = `${user} · ${type} · ${date}`
+  if (pickingSide === 'left') {
+    compareLeft = { path, label }
+    const el = document.getElementById('selectLeft')
+    el.innerHTML = `<img src="${path}" style="width:100%;height:100%;object-fit:cover;border-radius:10px" />`
+    el.style.padding = '0'
+  } else {
+    compareRight = { path, label }
+    const el = document.getElementById('selectRight')
+    el.innerHTML = `<img src="${path}" style="width:100%;height:100%;object-fit:cover;border-radius:10px" />`
+    el.style.padding = '0'
+  }
+  if (compareLeft && compareRight) showComparator()
+}
+
+function showComparator() {
+  document.getElementById('cmpBefore').src = compareLeft.path
+  document.getElementById('cmpAfter').src = compareRight.path
+  document.getElementById('cmpLabelL').textContent = compareLeft.label
+  document.getElementById('cmpLabelR').textContent = compareRight.label
+  document.getElementById('compareResult').style.display = 'block'
+  initComparator()
+}
+
+function initComparator() {
+  const wrap = document.getElementById('compareWrap')
+  const after = document.getElementById('cmpAfter')
+  const divider = document.getElementById('cmpDivider')
+  const handle = document.getElementById('cmpHandle')
+  let dragging = false
+  let pct = 50
+
+  function setPos(x) {
+    const rect = wrap.getBoundingClientRect()
+    pct = Math.max(0, Math.min(100, ((x - rect.left) / rect.width) * 100))
+    divider.style.left = pct + '%'
+    handle.style.left = pct + '%'
+    after.style.clipPath = `inset(0 ${100 - pct}% 0 0)`
+  }
+
+  handle.onmousedown = (e) => { dragging = true; e.preventDefault() }
+  wrap.onmousemove = (e) => { if (dragging) setPos(e.clientX) }
+  document.onmouseup = () => { dragging = false }
+
+  // Touch
+  handle.ontouchstart = (e) => { dragging = true; e.preventDefault() }
+  wrap.ontouchmove = (e) => { if (dragging) setPos(e.touches[0].clientX) }
+  wrap.ontouchend = () => { dragging = false }
+
+  setPos(wrap.getBoundingClientRect().left + wrap.offsetWidth * 0.5)
+}
+
+// ─── SENHAS ──────────────────────────────────────────────────────────────────
+async function loadPasswords() {
+  try {
+    const rows = await api('/reset-requests')
+    const pending = rows.filter(r => r.status === 'pending').length
+    const used = rows.filter(r => r.status === 'used').length
+    const expired = rows.filter(r => r.status === 'expired').length
+    document.getElementById('pwd-pending').textContent = pending
+    document.getElementById('pwd-used').textContent = used
+    document.getElementById('pwd-expired').textContent = expired
+
+    const tbody = document.getElementById('pwdTable')
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="loading">Nenhum usuário cadastrado</td></tr>'
+      return
+    }
+    tbody.innerHTML = rows.map(r => {
+      const statusBadge = r.status === 'pending'
+        ? `<span class="badge badge-yellow">⏳ Pendente</span>`
+        : r.status === 'used'
+        ? `<span class="badge badge-green">✅ Utilizado</span>`
+        : r.status === 'expired'
+        ? `<span class="badge badge-red">❌ Expirado</span>`
+        : `<span class="badge badge-gray">— Sem solicitação</span>`
+
+      const expiresText = r.expires_at
+        ? (new Date(r.expires_at) < new Date() ? `<span style="color:#ef4444">${fmtDate(r.expires_at)}</span>` : `<span style="color:#10b981">${new Date(r.expires_at).toLocaleString('pt-BR')}</span>`)
+        : '—'
+
+      return `<tr>
+        <td>
+          <div style="font-weight:600">${r.name || '—'}</div>
+          <div style="font-size:0.7rem;color:var(--muted)">${r.email}</div>
+        </td>
+        <td>${statusBadge}</td>
+        <td style="color:var(--muted);font-size:0.76rem">${r.requested_at ? new Date(r.requested_at).toLocaleString('pt-BR') : '—'}</td>
+        <td style="font-size:0.76rem">${expiresText}</td>
+        <td>
+          <button onclick="generateResetLink(${r.user_id}, '${r.name}', '${r.email}', this)"
+            style="background:linear-gradient(135deg,#7c3aed,#3b82f6);border:none;color:#fff;padding:5px 12px;border-radius:8px;cursor:pointer;font-size:0.75rem;font-weight:600">
+            🔗 Gerar link
+          </button>
+        </td>
+      </tr>`
+    }).join('')
+  } catch(e) {
+    document.getElementById('pwdTable').innerHTML = `<tr><td colspan="5" style="color:#ef4444;padding:16px">Erro: ${e.message}</td></tr>`
+  }
+}
+
+async function generateResetLink(userId, name, email, btn) {
+  btn.disabled = true
+  btn.textContent = '⏳ Gerando...'
+  try {
+    const data = await fetch(`/api/auth/reset-token/${userId}${KEY_QS}`, { headers: KEY_HEADERS }).then(r => r.json())
+    if (data.error) throw new Error(data.error)
+    const link = `https://levelfit.life/?reset=${data.token}`
+    await navigator.clipboard.writeText(link)
+
+    // Mostra modal de confirmação
+    showResetLinkModal(name, email, link, data.expires_at)
+    loadPasswords() // atualiza a lista
+  } catch(e) {
+    alert('Erro ao gerar link: ' + e.message)
+    btn.disabled = false
+    btn.textContent = '🔗 Gerar link'
+  }
+}
+
+function showResetLinkModal(name, email, link, expiresAt) {
+  const modal = document.getElementById('resetLinkModalBg')
+  document.getElementById('resetLinkBody').innerHTML = `
+    <div style="text-align:center;margin-bottom:20px">
+      <div style="font-size:2rem;margin-bottom:8px">🔐</div>
+      <div style="font-size:1rem;font-weight:700;color:#a78bfa">Link gerado para ${name}</div>
+      <div style="font-size:0.75rem;color:var(--muted);margin-top:4px">${email}</div>
+    </div>
+    <div style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.3);border-radius:10px;padding:12px;margin-bottom:12px;word-break:break-all;font-size:0.78rem;color:#a78bfa;font-family:monospace">${link}</div>
+    <div style="font-size:0.72rem;color:#f59e0b;margin-bottom:16px;text-align:center">⏰ Válido por 24h — expira em ${new Date(expiresAt).toLocaleString('pt-BR')}</div>
+    <div style="display:flex;gap:8px">
+      <button onclick="navigator.clipboard.writeText('${link}').then(()=>{this.textContent='✅ Copiado!';setTimeout(()=>this.textContent='📋 Copiar link',2000)})"
+        style="flex:1;background:rgba(124,58,237,0.2);border:1px solid rgba(124,58,237,0.4);color:#a78bfa;padding:10px;border-radius:10px;cursor:pointer;font-size:0.82rem;font-weight:600">
+        📋 Copiar link
+      </button>
+      <button onclick="document.getElementById('resetLinkModalBg').classList.remove('open')"
+        style="flex:1;background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--muted);padding:10px;border-radius:10px;cursor:pointer;font-size:0.82rem">
+        Fechar
+      </button>
+    </div>
+    <div style="margin-top:14px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:10px;padding:10px;font-size:0.75rem;color:#10b981">
+      ✅ Link já copiado para a área de transferência. Cole direto no WhatsApp!
+    </div>
+  `
+  modal.classList.add('open')
+}
+
+async function loadAll() {
+  try {
+    await Promise.all([loadStats(), loadUsers(), loadAnamneses(), loadPhotos(), loadFeed(), loadPasswords()])
+    document.getElementById('lastUpdated').textContent = 'Atualizado ' + new Date().toLocaleTimeString('pt-BR')
+  } catch(e) {
+    console.error(e)
+  }
+}
+
+// Auto-refresh a cada 60s
+loadAll()
+setInterval(loadAll, 60000)
+</script>
+</body>
+</html>

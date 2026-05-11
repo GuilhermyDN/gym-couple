@@ -1,0 +1,13 @@
+{
+  "name": "LevelFit",
+  "short_name": "LevelFit",
+  "description": "Seu sistema de treino e nutrição definitivo",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07070f",
+  "theme_color": "#7c3aed",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
